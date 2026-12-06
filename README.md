@@ -5,7 +5,11 @@
 # On My Desk
 ### Your PR? Yeah, it's on my desk.
 
-On My Desk puts a desk on your Mac desktop and drops one sheet of paper on it for every open pull request you care about. Code gets written faster than it gets reviewed; this shows you the pile instead of a number.
+AI-assisted coding has made writing code much faster, but reviewing it takes as long as ever. So pull requests waiting for review keep piling up.
+
+The trouble is that this work is invisible. Paper stacks up on a real desk where you can see it; pull requests hide behind a browser tab.
+
+On My Desk brings that work back into view. It puts a desk on your Mac desktop and drops one sheet of paper on it for every open pull request.
 
 <img src="docs/assets/desk.png" alt="A desk covered in sheets of paper" width="640"/>
 
