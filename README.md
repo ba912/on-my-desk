@@ -15,18 +15,21 @@ On My Desk brings that work back into view. It puts a desk on your Mac desktop a
 
 ### Installation
 
-There is no download yet, so you build it yourself. It takes about a minute and does not need Xcode.
+Requires macOS 14 or later. Pick either way.
 
-1. Install Apple's command line tools if you don't have them: `xcode-select --install`
-2. Get the source and build the app:
-   ```sh
-   git clone https://github.com/ba912/on-my-desk.git
-   cd on-my-desk
-   scripts/bundle.sh
-   ```
-3. Drag `build/On My Desk.app` into your Applications folder and double-click it.
+**Download the app** (Apple Silicon Macs)
 
-Requires macOS 14 or later.
+1. Download `OnMyDesk.zip` from the [latest release](https://github.com/ba912/on-my-desk/releases/latest) and open it to unzip.
+2. Drag `On My Desk.app` into your Applications folder and double-click it.
+3. The first time, macOS says it cannot verify the app, because it is not signed with a paid Apple developer certificate. Click Done, open System Settings → Privacy & Security, scroll down and click **Open Anyway**. You only do this once.
+
+**Or install with one command** (any Mac, no warning)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ba912/on-my-desk/main/scripts/install.sh | sh
+```
+
+This builds the app on your Mac and puts it in Applications. It takes about a minute and needs Apple's command line tools (`xcode-select --install`), not Xcode. Run it again to update.
 
 ### Usage
 
@@ -62,11 +65,11 @@ Anything GitHub search understands works: labels, organizations, `draft:false`, 
 
 ##### macOS says the app can't be opened.
 
-The app isn't signed with an Apple developer certificate. Open System Settings → Privacy & Security, scroll down and click "Open Anyway".
+The downloaded app isn't signed with an Apple developer certificate. Open System Settings → Privacy & Security, scroll down and click "Open Anyway". Installing with the one-line command avoids this.
 
 ##### It keeps asking for my Keychain password.
 
-Each time you rebuild, macOS sees a new app and asks again before handing over the saved token. Choose "Always Allow".
+Each time the app is updated or rebuilt, macOS sees a new app and asks again before handing over the saved token. Choose "Always Allow".
 
 ##### My organization's private repositories don't show up.
 
