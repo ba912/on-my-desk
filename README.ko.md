@@ -32,7 +32,7 @@ macOS 14 이상이 필요합니다.
 
 처음 실행하면 설정 창이 열립니다. 필터를 하나 추가하면 책상에 문서가 쌓입니다.
 
-**필터.** 필터는 이름, 색, [GitHub 검색 쿼리](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests)로 이루어집니다. 쿼리에 걸린 PR 하나하나가 그 색의 문서 한 장이 됩니다. 기본으로 세 가지가 들어 있습니다.
+**필터.** 필터는 이름, 색, [GitHub 검색 쿼리](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests)로 이루어집니다. 쿼리에 걸린 PR 하나하나가 그 색의 문서 한 장이 됩니다. 설정의 `Add filter` 메뉴에서 아래 세 가지를 바로 고를 수 있습니다.
 
 | 필터 | 쿼리 |
 |---|---|
@@ -71,6 +71,8 @@ Apple 개발자 인증서로 서명되지 않은 앱이라서 그렇습니다. �
 ##### 조직의 비공개 저장소가 안 나옵니다.
 
 조직에서 토큰을 승인해야 할 수 있습니다. 세분화된(fine-grained) 토큰은 조직 소유자의 승인이 필요할 수 있고, 클래식 토큰은 조직이 SSO를 쓰면 "Configure SSO → Authorize"를 해야 합니다. 필터가 실패하면 GitHub이 알려준 이유가 메뉴에 표시됩니다.
+
+오류 없이 숫자가 0으로 나온다면 토큰이 그 저장소를 볼 수 없는 경우가 많습니다. GitHub은 토큰이 읽을 수 없는 저장소를 아무 말 없이 결과에서 뺍니다. 세분화된 토큰이라면 Resource owner가 그 조직인지, 해당 저장소가 선택되어 있는지 확인하세요.
 
 ##### 문서는 몇 장까지 보이나요?
 

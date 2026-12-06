@@ -32,7 +32,7 @@ Requires macOS 14 or later.
 
 The first time you open it, the Settings window appears. Add a filter and the desk fills up.
 
-**Filters.** A filter is a name, a color and a [GitHub search query](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests). Every pull request the query finds becomes one sheet in that color. Three are built in:
+**Filters.** A filter is a name, a color and a [GitHub search query](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests). Every pull request the query finds becomes one sheet in that color. Three are ready to pick from the `Add filter` menu in Settings:
 
 | Filter | Query |
 |---|---|
@@ -71,6 +71,8 @@ Each time you rebuild, macOS sees a new app and asks again before handing over t
 ##### My organization's private repositories don't show up.
 
 Your organization may need to approve the token: fine-grained tokens can require owner approval, and classic tokens need "Configure SSO → Authorize" when the organization uses single sign-on. The menu shows GitHub's reason when a filter fails.
+
+If a filter shows 0 with no error, the token probably cannot see those repositories. GitHub silently leaves out whatever a token is not allowed to read. For a fine-grained token, check that the organization is its resource owner and that the repositories are selected.
 
 ##### How many sheets can it show?
 
