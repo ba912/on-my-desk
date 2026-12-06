@@ -28,7 +28,16 @@ final class DeskView: NSView {
     override func mouseDown(with event: NSEvent) {
         // Left button only drags; the menu is on right-click (or control-click), so grabbing
         // the desk to move it never pops a menu.
-        if event.modifierFlags.contains(.control) { onClick?(event) } else { window?.performDrag(with: event) }
+        if event.modifierFlags.contains(.control) { onClick?(event) } else { grabPoint = event.locationInWindow }
+    }
+
+    // Moved by hand rather than with performDrag, so the move goes through setFrameOrigin and
+    // DeskWindow's rule (no pushing down below the menu bar) applies.
+    private var grabPoint = NSPoint.zero
+
+    override func mouseDragged(with event: NSEvent) {
+        let mouse = NSEvent.mouseLocation
+        window?.setFrameOrigin(NSPoint(x: mouse.x - grabPoint.x, y: mouse.y - grabPoint.y))
     }
 
     override func rightMouseDown(with event: NSEvent) { onClick?(event) }
