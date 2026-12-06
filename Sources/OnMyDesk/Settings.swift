@@ -104,6 +104,8 @@ struct SettingsView: View {
 private struct FiltersTab: View {
     @ObservedObject var settings: Settings
     @ObservedObject var status: RefreshStatus
+    @State private var askingForRepo = false
+    @State private var repo = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -142,7 +144,7 @@ private struct FiltersTab: View {
 
             HStack {
                 Menu("Add filter") {
-                    Button("Open PRs in a repo…") { add("owner/repo", Filter.repoPreset("OWNER/REPO")) }
+                    Button("Open PRs in a repo…") { repo = ""; askingForRepo = true }
                     Button("Review requested from me") { add("Review requests", Filter.reviewRequestedQuery) }
                     Button("My open PRs") { add("My PRs", Filter.myPRsQuery) }
                     Button("Custom query…") { add("Custom", "is:pr is:open ") }
@@ -153,6 +155,20 @@ private struct FiltersTab: View {
             }
         }
         .padding()
+        .alert("Which repository?", isPresented: $askingForRepo) {
+            TextField("owner/repo", text: $repo)
+            Button("Add") {
+                // accept a pasted URL too: https://github.com/owner/repo -> owner/repo
+                let parts = repo.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .replacingOccurrences(of: "https://github.com/", with: "")
+                    .split(separator: "/").prefix(2).map(String.init)
+                guard parts.count == 2 else { return }
+                add(parts[1], Filter.repoPreset(parts.joined(separator: "/")))
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Type it the way it appears in the GitHub address, for example apple/swift. Every open pull request in that repository becomes a sheet.")
+        }
     }
 
     private func add(_ name: String, _ query: String) {
