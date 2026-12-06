@@ -83,7 +83,7 @@ Up to 100 per filter. The menu still shows the real count.
 
 ### Support
 
-Questions, ideas and bug reports are welcome in this repository's issues.
+Questions, ideas and bug reports are welcome in this repository's issues. To change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Development
 
