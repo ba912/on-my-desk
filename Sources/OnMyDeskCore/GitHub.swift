@@ -75,14 +75,28 @@ public enum GitHub {
 
     public static func search(query: String, token: String?,
                               session: URLSession = .shared) async throws -> SearchResult {
-        var request = URLRequest(url: apiURL(query: query))
+        try parse(await get(apiURL(query: query), token: token, session: session))
+    }
+
+    public static func parseLogin(_ data: Data) throws -> String {
+        struct User: Decodable { let login: String }
+        return try JSONDecoder().decode(User.self, from: data).login
+    }
+
+    /// Who the token belongs to. Used to tell the user a pasted token actually works.
+    public static func login(token: String, session: URLSession = .shared) async throws -> String {
+        try parseLogin(await get(URL(string: "https://api.github.com/user")!, token: token, session: session))
+    }
+
+    private static func get(_ url: URL, token: String?, session: URLSession) async throws -> Data {
+        var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         if let token, !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch is URLError { throw Failure.offline }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw failure(status: status, body: data) }
-        return try parse(data)
+        return data
     }
 
     private static func url(_ base: String, _ items: [(String, String)]) -> URL {

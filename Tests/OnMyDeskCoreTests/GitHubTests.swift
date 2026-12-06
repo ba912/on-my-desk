@@ -74,3 +74,8 @@ private func queryValue(_ url: URL, _ name: String) -> String? {
     let limit = #"{"message":"API rate limit exceeded for 1.2.3.4."}"#
     #expect(GitHub.failure(status: 403, body: Data(limit.utf8)) == .rateLimited)
 }
+
+@Test func parseLoginReadsTheAccountName() throws {
+    #expect(try GitHub.parseLogin(Data(#"{"login":"octocat","id":1}"#.utf8)) == "octocat")
+    #expect(throws: (any Error).self) { try GitHub.parseLogin(Data("{}".utf8)) }
+}

@@ -137,25 +137,60 @@ private struct GeneralTab: View {
     var tokenChanged: () -> Void
     @State private var token = ""
     // Filled in onAppear: reading the Keychain in an initializer would run on every re-render.
-    @State private var tokenStatus = ""
+    @State private var tokenState = TokenState.none
     @State private var launchAtLogin = false
+
+    private enum TokenState: Equatable {
+        case none, checking, connected(String), failed(String)
+    }
+
+    /// Asks GitHub who the saved token belongs to, so the user sees whether it works.
+    private func checkToken() {
+        guard let saved = Keychain.token() else { tokenState = .none; return }
+        tokenState = .checking
+        Task { @MainActor in
+            do { tokenState = .connected(try await GitHub.login(token: saved)) }
+            catch { tokenState = .failed(error.localizedDescription) }
+        }
+    }
+
+    @ViewBuilder private var tokenStatusRow: some View {
+        switch tokenState {
+        case .none:
+            Label("No token saved. Public repositories still work.", systemImage: "circle.dashed").foregroundStyle(.secondary)
+        case .checking:
+            Label("Checking the token with GitHub…", systemImage: "arrow.triangle.2.circlepath").foregroundStyle(.secondary)
+        case .connected(let login):
+            Label("Connected as @\(login). Token saved in your Keychain.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed(let reason):
+            Label("Token saved, but it does not work: \(reason)", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+        }
+    }
 
     var body: some View {
         Form {
             Section("GitHub") {
                 HStack {
-                    SecureField("Personal access token", text: $token)
+                    SecureField(tokenState == .none ? "Paste a personal access token" : "Paste a new token to replace the saved one",
+                                text: $token)
                     Button("Save") {
                         // a token pasted with a stray space or newline would look "invalid or expired"
                         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let saved = Keychain.setToken(trimmed)
-                        tokenStatus = !saved ? "Could not save the token to your Keychain."
-                            : trimmed.isEmpty ? "Token removed." : "Token saved in your Keychain."
+                        if Keychain.setToken(trimmed) { checkToken() }
+                        else { tokenState = .failed("could not write to your Keychain.") }
                         token = ""
                         tokenChanged()
                     }
+                    .disabled(token.isEmpty)
+                    Button("Remove") {
+                        Keychain.setToken(nil)
+                        tokenState = .none
+                        tokenChanged()
+                    }
+                    .disabled(tokenState == .none)
                 }
-                Text(tokenStatus + " Read-only access to pull requests is enough. Save an empty field to remove it.")
+                tokenStatusRow.fixedSize(horizontal: false, vertical: true)
+                Text("Read-only access to pull requests is enough. The field empties after saving; the line above shows the result.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section("Desk") {
@@ -177,8 +212,7 @@ private struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            tokenStatus = Keychain.token() == nil ? "No token saved. Public repositories still work."
-                : "A token is saved in your Keychain."
+            checkToken()
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
     }

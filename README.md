@@ -44,7 +44,7 @@ Anything GitHub search understands works: labels, organizations, `draft:false`, 
 
 **Settings.** Size, desk width (a narrower desk piles up sooner), opacity, always on top, menu bar icon, Dock icon, launch at login. If you hide both icons, open On My Desk again from Applications to get the Settings window back.
 
-**GitHub token.** Public repositories work without one. For private repositories, or for filters that say `@me`, paste a personal access token under Settings → General. Read-only access to pull requests is enough. The token is stored in your macOS Keychain and nowhere else.
+**GitHub token.** Public repositories work without one. For private repositories, or for filters that say `@me`, paste a personal access token under Settings → General. Read-only access to pull requests is enough. After you press Save, Settings shows "Connected as @you" if GitHub accepts it. The token is stored in your macOS Keychain and nowhere else.
 
 ### FAQ
 
