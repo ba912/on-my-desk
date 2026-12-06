@@ -83,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/ba912/on-my-desk/main/scripts/insta
 
 ### 문의
 
-질문, 아이디어, 버그 제보는 이 저장소의 이슈로 남겨주세요.
+질문, 아이디어, 버그 제보는 이 저장소의 이슈로 남겨주세요. 코드를 고치고 싶다면 [CONTRIBUTING.ko.md](CONTRIBUTING.ko.md)를 봐 주세요.
 
 ### 개발
 
