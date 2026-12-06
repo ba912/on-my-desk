@@ -40,7 +40,11 @@ Anything GitHub search understands works: labels, organizations, `draft:false`, 
 
 **The desk.** Drag it anywhere. Right-click it for a menu that lists your filters with their counts; choosing one opens exactly that list on GitHub. The pile refreshes every five minutes.
 
+<img src="docs/assets/menu.png" alt="The desk with its menu open" width="548"/>
+
 **The count.** The number of sheets is also shown next to the menu bar icon and, if you turn the Dock icon on, as a red badge.
+
+<img src="docs/assets/menubar.png" alt="The menu bar icon showing 13" width="225"/>
 
 **Settings.** Size, desk width (a narrower desk piles up sooner), opacity, always on top, menu bar icon, Dock icon, launch at login. If you hide both icons, open On My Desk again from Applications to get the Settings window back.
 
