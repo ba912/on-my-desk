@@ -5,7 +5,7 @@
 # On My Desk
 ### Your PR? Yeah, it's on my desk.
 
-AI-assisted coding has made writing code much faster, but reviewing it takes as long as ever. So pull requests waiting for review keep piling up.
+AI-assisted coding has made writing code much faster. Pull requests arrive faster too, and the ones waiting for review pile up.
 
 The trouble is that this work is invisible. Paper stacks up on a real desk where you can see it; pull requests hide behind a browser tab.
 
