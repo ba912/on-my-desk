@@ -24,7 +24,9 @@ jobs:
       - name: Unit tests
         run: swift test
       - name: Build the app bundle
-        run: scripts/bundle.sh
+        run: UNIVERSAL=1 scripts/bundle.sh
+      - name: The app runs on Apple Silicon and Intel
+        run: lipo "build/On My Desk.app/Contents/MacOS/OnMyDesk" -verify_arch arm64 x86_64
       - name: The built app can draw a desk
         run: |
           "build/On My Desk.app/Contents/MacOS/OnMyDesk" --demo 45 --snapshot desk.png --bg "#3a5a80"

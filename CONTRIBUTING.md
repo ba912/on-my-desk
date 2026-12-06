@@ -52,7 +52,7 @@ One pull request per issue. Keep unrelated changes out.
 
 ### 6. Release
 
-When the milestone has no open issues, the maintainer tags `main` with the version (`v0.1.1`), publishes the release with the built app, and closes the milestone. `main` should always be in a state that could be released.
+When the milestone has no open issues, the maintainer tags `main` with the version (`v0.1.1`) and pushes the tag. GitHub Actions then builds the app, publishes the release with notes generated from the merged pull requests, and closes the milestone. `main` should always be in a state that could be released.
 
 ## Working on the code
 

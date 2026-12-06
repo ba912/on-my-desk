@@ -1,12 +1,19 @@
 #!/bin/sh
 # Builds a release binary and wraps it into build/On My Desk.app (no Xcode needed).
+#   VERSION=0.1.1  version written into the app (default: the git tag or commit)
+#   UNIVERSAL=1    build for Apple Silicon and Intel (this one does need Xcode)
 set -eu
 cd "$(dirname "$0")/.."
-swift build -c release
+VERSION="${VERSION:-$(git describe --tags --always 2>/dev/null || echo dev)}"
+VERSION="${VERSION#v}"
+ARCHS=""
+[ "${UNIVERSAL:-}" = 1 ] && ARCHS="--arch arm64 --arch x86_64"
+swift build -c release $ARCHS
+BIN="$(swift build -c release $ARCHS --show-bin-path)"
 APP="build/On My Desk.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/OnMyDesk "$APP/Contents/MacOS/OnMyDesk"
+cp "$BIN/OnMyDesk" "$APP/Contents/MacOS/OnMyDesk"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -18,7 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>OnMyDesk</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
@@ -26,4 +33,4 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP"
-echo "Built $APP"
+echo "Built $APP ($VERSION)"

@@ -17,7 +17,7 @@ On My Desk는 그 일을 눈앞에 꺼내 놓습니다. Mac 바탕화면에 책�
 
 macOS 14 이상이 필요합니다. 두 가지 방법 중 편한 쪽을 고르세요.
 
-**앱 내려받기** (Apple Silicon Mac)
+**앱 내려받기**
 
 1. [최신 릴리스](https://github.com/ba912/on-my-desk/releases/latest)에서 `OnMyDesk.zip`을 내려받아 열어서 압축을 풉니다.
 2. `On My Desk.app`을 응용 프로그램 폴더로 옮기고 더블클릭합니다.

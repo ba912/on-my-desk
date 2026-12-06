@@ -1,0 +1,11 @@
+# How GitHub groups merged pull requests in generated release notes.
+changelog:
+  categories:
+    - title: New
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Behind the scenes
+      labels: ["*"]
