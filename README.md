@@ -1,0 +1,83 @@
+**English** | [한국어](README.ko.md)
+
+<img src="docs/assets/icon.png" alt="Icon" width="128"/>
+
+# On My Desk
+### Your PR? Yeah, it's on my desk.
+
+On My Desk puts a desk on your Mac desktop and drops one sheet of paper on it for every open pull request you care about. Code gets written faster than it gets reviewed; this shows you the pile instead of a number.
+
+<img src="docs/assets/desk.png" alt="A desk covered in sheets of paper" width="640"/>
+
+### Installation
+
+There is no download yet, so you build it yourself. It takes about a minute and does not need Xcode.
+
+1. Install Apple's command line tools if you don't have them: `xcode-select --install`
+2. Get the source and build the app:
+   ```sh
+   git clone <this repository>
+   cd on-my-desk
+   scripts/bundle.sh
+   ```
+3. Drag `build/On My Desk.app` into your Applications folder and double-click it.
+
+Requires macOS 14 or later.
+
+### Usage
+
+The first time you open it, the Settings window appears. Add a filter and the desk fills up.
+
+**Filters.** A filter is a name, a color and a [GitHub search query](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests). Every pull request the query finds becomes one sheet in that color. Three are built in:
+
+| Filter | Query |
+|---|---|
+| Open PRs in a repo | `is:pr is:open repo:OWNER/REPO` |
+| Review requested from me | `is:pr is:open review-requested:@me` |
+| My open PRs | `is:pr is:open author:@me` |
+
+Anything GitHub search understands works: labels, organizations, `draft:false`, and so on. If a pull request matches several filters it appears once, in the color of the filter highest in the list.
+
+**The desk.** Drag it anywhere. Click it for a menu that lists your filters with their counts; choosing one opens exactly that list on GitHub. The pile refreshes every five minutes.
+
+**The count.** The number of sheets is also shown next to the menu bar icon and, if you turn the Dock icon on, as a red badge.
+
+**Settings.** Size, desk width (a narrower desk piles up sooner), opacity, always on top, menu bar icon, Dock icon, launch at login. If you hide both icons, open On My Desk again from Applications to get the Settings window back.
+
+**GitHub token.** Public repositories work without one. For private repositories, or for filters that say `@me`, paste a personal access token under Settings → General. Read-only access to pull requests is enough. The token is stored in your macOS Keychain and nowhere else.
+
+### FAQ
+
+##### Why is it called On My Desk?
+
+"It's on my desk" is what you say when someone asks about the review you haven't done. Now it's true.
+
+##### macOS says the app can't be opened.
+
+The app isn't signed with an Apple developer certificate. Open System Settings → Privacy & Security, scroll down and click "Open Anyway".
+
+##### It keeps asking for my Keychain password.
+
+Each time you rebuild, macOS sees a new app and asks again before handing over the saved token. Choose "Always Allow".
+
+##### My organization's private repositories don't show up.
+
+Your organization may need to approve the token: fine-grained tokens can require owner approval, and classic tokens need "Configure SSO → Authorize" when the organization uses single sign-on. The menu shows GitHub's reason when a filter fails.
+
+##### How many sheets can it show?
+
+Up to 100 per filter. The menu still shows the real count.
+
+### Support
+
+Questions, ideas and bug reports are welcome in this repository's issues.
+
+### Development
+
+```sh
+swift test                                   # unit tests
+swift run OnMyDesk --demo 45                 # a desk with 45 fake sheets, no GitHub needed
+swift run OnMyDesk --demo 45 --snapshot desk.png --bg "#3a5a80"   # render to a PNG
+```
+
+MIT licensed.

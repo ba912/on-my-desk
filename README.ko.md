@@ -1,0 +1,83 @@
+[English](README.md) | **한국어**
+
+<img src="docs/assets/icon.png" alt="아이콘" width="128"/>
+
+# On My Desk
+### Your PR? Yeah, it's on my desk. (그 PR이요? 네, 제 책상에 있어요.)
+
+On My Desk는 Mac 바탕화면에 책상을 하나 놓고, 내가 챙겨야 할 열린 PR 하나마다 그 위에 문서를 한 장씩 올려둡니다. 코드는 리뷰되는 속도보다 빨리 쓰입니다. 이 앱은 그 밀린 양을 숫자가 아니라 쌓인 더미로 보여줍니다.
+
+<img src="docs/assets/desk.png" alt="문서가 쌓인 책상" width="640"/>
+
+### 설치
+
+아직 내려받을 수 있는 배포 파일이 없어서 직접 빌드해야 합니다. 1분 정도 걸리고 Xcode는 필요 없습니다.
+
+1. Apple 명령줄 도구가 없다면 설치합니다: `xcode-select --install`
+2. 소스를 받아 앱을 만듭니다:
+   ```sh
+   git clone <이 저장소>
+   cd on-my-desk
+   scripts/bundle.sh
+   ```
+3. `build/On My Desk.app`을 응용 프로그램 폴더로 옮기고 더블클릭합니다.
+
+macOS 14 이상이 필요합니다.
+
+### 사용법
+
+처음 실행하면 설정 창이 열립니다. 필터를 하나 추가하면 책상에 문서가 쌓입니다.
+
+**필터.** 필터는 이름, 색, [GitHub 검색 쿼리](https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests)로 이루어집니다. 쿼리에 걸린 PR 하나하나가 그 색의 문서 한 장이 됩니다. 기본으로 세 가지가 들어 있습니다.
+
+| 필터 | 쿼리 |
+|---|---|
+| 특정 repo의 열린 PR | `is:pr is:open repo:OWNER/REPO` |
+| 나에게 온 리뷰 요청 | `is:pr is:open review-requested:@me` |
+| 내가 올린 열린 PR | `is:pr is:open author:@me` |
+
+라벨, 조직, `draft:false` 등 GitHub 검색이 이해하는 조건은 모두 쓸 수 있습니다. 한 PR이 여러 필터에 걸리면 한 장만 놓이고, 목록에서 가장 위에 있는 필터의 색을 씁니다.
+
+**책상.** 끌어서 원하는 곳에 둡니다. 클릭하면 필터와 개수가 나열된 메뉴가 뜨고, 하나를 고르면 GitHub에서 바로 그 목록이 열립니다. 더미는 5분마다 갱신됩니다.
+
+**개수.** 문서 수는 메뉴바 아이콘 옆에도 표시되고, Dock 아이콘을 켜면 빨간 배지로도 표시됩니다.
+
+**설정.** 크기, 책상 너비(좁을수록 금방 쌓입니다), 투명도, 항상 위, 메뉴바 아이콘, Dock 아이콘, 로그인 시 실행. 두 아이콘을 모두 숨겼다면 응용 프로그램에서 On My Desk를 다시 실행하면 설정 창이 열립니다.
+
+**GitHub 토큰.** 공개 저장소는 토큰 없이 됩니다. 비공개 저장소나 `@me`가 들어간 필터를 쓰려면 설정 → General에 개인 액세스 토큰을 붙여넣습니다. PR 읽기 전용 권한이면 충분합니다. 토큰은 macOS Keychain에만 저장됩니다.
+
+### 자주 묻는 질문
+
+##### 왜 이름이 On My Desk인가요?
+
+"It's on my desk(제 책상에 있어요)"는 아직 안 한 리뷰를 누가 물어볼 때 하는 말입니다. 이제는 사실이 됩니다.
+
+##### macOS가 앱을 열 수 없다고 합니다.
+
+Apple 개발자 인증서로 서명되지 않은 앱이라서 그렇습니다. 시스템 설정 → 개인정보 보호 및 보안에서 아래로 내려 "그래도 열기"를 누릅니다.
+
+##### Keychain 암호를 계속 물어봅니다.
+
+다시 빌드할 때마다 macOS가 새 앱으로 보고, 저장된 토큰을 넘겨주기 전에 다시 묻습니다. "항상 허용"을 고르세요.
+
+##### 조직의 비공개 저장소가 안 나옵니다.
+
+조직에서 토큰을 승인해야 할 수 있습니다. 세분화된(fine-grained) 토큰은 조직 소유자의 승인이 필요할 수 있고, 클래식 토큰은 조직이 SSO를 쓰면 "Configure SSO → Authorize"를 해야 합니다. 필터가 실패하면 GitHub이 알려준 이유가 메뉴에 표시됩니다.
+
+##### 문서는 몇 장까지 보이나요?
+
+필터당 100장까지입니다. 메뉴에는 실제 개수가 표시됩니다.
+
+### 문의
+
+질문, 아이디어, 버그 제보는 이 저장소의 이슈로 남겨주세요.
+
+### 개발
+
+```sh
+swift test                                   # 단위 테스트
+swift run OnMyDesk --demo 45                 # 가짜 문서 45장이 놓인 책상 (GitHub 불필요)
+swift run OnMyDesk --demo 45 --snapshot desk.png --bg "#3a5a80"   # PNG로 저장
+```
+
+MIT 라이선스.
