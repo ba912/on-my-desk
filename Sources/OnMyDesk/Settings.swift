@@ -47,6 +47,13 @@ final class Settings: ObservableObject {
     }
 }
 
+/// What the last refresh found, shown in the menu and in Settings so the user can see it working.
+final class RefreshStatus: ObservableObject {
+    @Published var totals: [UUID: Int] = [:]   // matches on GitHub per filter (can exceed the sheets drawn)
+    @Published var error: String?
+    @Published var updated: Date?
+}
+
 enum Keychain {
     private static let base: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -54,11 +61,17 @@ enum Keychain {
         kSecAttrAccount as String: "github-token",
     ]
 
+    /// True when a token exists but macOS would not hand it over (the user pressed Deny, or the app was rebuilt
+    /// and is no longer the one that saved it). Different from "nothing saved".
+    private(set) static var readWasBlocked = false
+
     static func token() -> String? {
         var query = base
         query[kSecReturnData as String] = true
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        let result = SecItemCopyMatching(query as CFDictionary, &item)
+        readWasBlocked = result != errSecSuccess && result != errSecItemNotFound
+        guard result == errSecSuccess, let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
@@ -75,11 +88,12 @@ enum Keychain {
 
 struct SettingsView: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var status: RefreshStatus
     var tokenChanged: () -> Void
 
     var body: some View {
         TabView {
-            FiltersTab(settings: settings).tabItem { Text("Filters") }
+            FiltersTab(settings: settings, status: status).tabItem { Text("Filters") }
             GeneralTab(settings: settings, tokenChanged: tokenChanged).tabItem { Text("General") }
         }
         .padding()
@@ -89,6 +103,7 @@ struct SettingsView: View {
 
 private struct FiltersTab: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var status: RefreshStatus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -104,6 +119,10 @@ private struct FiltersTab: View {
                             .labelsHidden()
                         TextField("Name", text: $filter.name).frame(width: 150)
                         TextField("GitHub search query", text: $filter.query).font(.body.monospaced())
+                        // how many pull requests GitHub found for this filter at the last refresh
+                        Text(status.totals[filter.id].map(String.init) ?? "–")
+                            .monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+                            .help("Pull requests found at the last refresh")
                         Button { settings.filters.removeAll { $0.id == filter.id } } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless).help("Remove this filter")
                     }
@@ -111,6 +130,15 @@ private struct FiltersTab: View {
                 .onMove { settings.filters.move(fromOffsets: $0, toOffset: $1) }
             }
             .overlay { if settings.filters.isEmpty { Text("No filters yet. Add one below.").foregroundStyle(.secondary) } }
+
+            if let error = status.error {
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let updated = status.updated {
+                Label("Updated \(updated.formatted(date: .omitted, time: .standard)). The number on each row is how many pull requests GitHub found.",
+                      systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             HStack {
                 Menu("Add filter") {
@@ -146,7 +174,11 @@ private struct GeneralTab: View {
 
     /// Asks GitHub who the saved token belongs to, so the user sees whether it works.
     private func checkToken() {
-        guard let saved = Keychain.token() else { tokenState = .none; return }
+        guard let saved = Keychain.token() else {
+            tokenState = Keychain.readWasBlocked
+                ? .failed("macOS did not allow this app to read it. Paste the token and save it again.") : .none
+            return
+        }
         tokenState = .checking
         Task { @MainActor in
             do { tokenState = .connected(try await GitHub.login(token: saved)) }

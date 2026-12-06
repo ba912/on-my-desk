@@ -42,8 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var subscriptions = Set<AnyCancellable>()
 
     var token = Keychain.token()
-    var totals: [UUID: Int] = [:]      // matches on GitHub per filter (can exceed the sheets drawn)
-    var errorText: String?
+    let status = RefreshStatus()
     var refreshGeneration = 0
     let demoCount = argument(after: "--demo").flatMap { Int($0) }
 
@@ -125,7 +124,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func updateCounts() {
         let count = deskView.sheets.count
         NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
-        statusItem.button?.title = count > 0 ? "\(count)" : ""
+        // "!" means the last refresh failed; the menu and Settings say why
+        statusItem.button?.title = (count > 0 ? "\(count)" : "") + (status.error == nil ? "" : " !")
+        deskView.toolTip = status.error
     }
 
     // MARK: Refresh
@@ -151,12 +152,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
             guard generation == self.refreshGeneration else { return }   // a newer refresh superseded this one
-            self.errorText = failure
+            self.status.error = failure
             if failure == nil {   // on any failure keep the last pile rather than showing a partial one
-                self.totals = totals
+                self.status.totals = totals
+                self.status.updated = Date()
                 self.deskView.sheets = mergeSheets(results)
-                self.updateCounts()
             }
+            self.updateCounts()
         }
     }
 
@@ -167,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for filter in settings.filters {
             let title = NSMutableAttributedString(string: "● ", attributes: [
                 .foregroundColor: NSColor(hex: filter.colorHex) ?? .systemBlue, .font: NSFont.menuFont(ofSize: 0)])
-            let count = demoCount != nil ? "" : totals[filter.id].map { "    \($0)" } ?? "    –"
+            let count = demoCount != nil ? "" : status.totals[filter.id].map { "    \($0)" } ?? "    –"
             title.append(NSAttributedString(string: filter.name + count, attributes: [.font: NSFont.menuFont(ofSize: 0)]))
             let item = NSMenuItem(title: filter.name, action: #selector(openFilter(_:)), keyEquivalent: "")
             item.attributedTitle = title
@@ -177,7 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         if settings.filters.isEmpty { menu.addItem(disabled("No filters yet")) }
-        if let errorText { menu.addItem(disabled(errorText)) }
+        if let error = status.error { menu.addItem(disabled(error)) }
         menu.addItem(.separator())
         for (title, action, key) in [("Refresh", #selector(refreshNow), "r"), ("Settings…", #selector(openSettings), ","),
                                      ("Quit On My Desk", #selector(quit), "q")] {
@@ -203,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func openSettings() {
         if settingsWindow == nil {
-            let view = SettingsView(settings: settings) { [unowned self] in
+            let view = SettingsView(settings: settings, status: status) { [unowned self] in
                 token = Keychain.token()
                 refresh()
             }
@@ -241,12 +243,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 // MARK: Command-line helpers (used for checks and screenshots, not by the app itself)
 
-/// `--probe "<query>"`: run one search without a token and print the counts.
+/// `--probe "<query>" [--snapshot <file.png>]`: run one search and print the counts; with `--snapshot`, also
+/// draw the result. Uses the token in $GITHUB_TOKEN if set (never the Keychain).
 if let query = argument(after: "--probe") {
-    Task {
+    Task { @MainActor in
         do {
-            let result = try await GitHub.search(query: query, token: nil)
+            let result = try await GitHub.search(query: query, token: ProcessInfo.processInfo.environment["GITHUB_TOKEN"])
             print("total=\(result.total) fetched=\(result.prs.count)")
+            if let path = argument(after: "--snapshot") {
+                let filter = Filter(name: "probe", query: query, colorHex: Filter.palette[0])
+                writeSnapshot(mergeSheets([(filter, result.prs)]), to: path)
+            }
         } catch { print("error: \(error.localizedDescription)") }
         exit(0)
     }
@@ -255,10 +262,15 @@ if let query = argument(after: "--probe") {
 
 /// `--demo <n> --snapshot <file.png> [--width <scale>] [--bg <#hex>]`: draw fake sheets to a PNG and exit.
 if let path = argument(after: "--snapshot") {
+    writeSnapshot(demoSheets(argument(after: "--demo").flatMap { Int($0) } ?? 0), to: path)
+    exit(0)
+}
+
+func writeSnapshot(_ sheets: [Sheet], to path: String) {
     let widthScale = argument(after: "--width").flatMap { Double($0) } ?? 1
     let view = DeskView(frame: NSRect(origin: .zero, size: DeskView.size(deskWidthScale: widthScale, overallScale: 1)))
     view.deskWidthScale = widthScale
-    view.sheets = demoSheets(argument(after: "--demo").flatMap { Int($0) } ?? 0)
+    view.sheets = sheets
     let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
     if let background = argument(after: "--bg").flatMap({ NSColor(hex: $0) }) {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
@@ -268,7 +280,6 @@ if let path = argument(after: "--snapshot") {
     }
     view.cacheDisplay(in: view.bounds, to: rep)
     try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
-    exit(0)
 }
 
 let app = NSApplication.shared
