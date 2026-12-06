@@ -26,14 +26,9 @@ final class DeskView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
-        // Released without moving = click (menu). Moved 3pt or more = drag the desk.
-        while let next = window.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
-            if next.type == .leftMouseUp { onClick?(event); return }
-            let moved = hypot(next.locationInWindow.x - event.locationInWindow.x,
-                              next.locationInWindow.y - event.locationInWindow.y)
-            if moved >= 3 { window.performDrag(with: event); return }
-        }
+        // Left button only drags; the menu is on right-click (or control-click), so grabbing
+        // the desk to move it never pops a menu.
+        if event.modifierFlags.contains(.control) { onClick?(event) } else { window?.performDrag(with: event) }
     }
 
     override func rightMouseDown(with event: NSEvent) { onClick?(event) }

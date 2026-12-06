@@ -38,7 +38,7 @@ The first time you open it, the Settings window appears. Add a filter and the de
 
 Anything GitHub search understands works: labels, organizations, `draft:false`, and so on. If a pull request matches several filters it appears once, in the color of the filter highest in the list.
 
-**The desk.** Drag it anywhere. Click it for a menu that lists your filters with their counts; choosing one opens exactly that list on GitHub. The pile refreshes every five minutes.
+**The desk.** Drag it anywhere. Right-click it for a menu that lists your filters with their counts; choosing one opens exactly that list on GitHub. The pile refreshes every five minutes.
 
 **The count.** The number of sheets is also shown next to the menu bar icon and, if you turn the Dock icon on, as a red badge.
 
