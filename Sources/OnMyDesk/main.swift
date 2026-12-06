@@ -3,8 +3,14 @@ import Combine
 import OnMyDeskCore
 import SwiftUI
 
+/// AppKit pushes a window down until its top is below the menu bar. The top of the desk window
+/// is empty headroom for tall piles, so that rule kept the desk itself far from the top.
+final class DeskWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
 func makeDeskWindow(size: NSSize) -> NSWindow {
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+    let window = DeskWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: .borderless, backing: .buffered, defer: false)
     window.isOpaque = false
     window.backgroundColor = .clear
