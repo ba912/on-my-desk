@@ -17,7 +17,7 @@ On My Desk brings that work back into view. It puts a desk on your Mac desktop a
 
 Requires macOS 14 or later. Pick either way.
 
-**Download the app** (Apple Silicon Macs)
+**Download the app**
 
 1. Download `OnMyDesk.zip` from the [latest release](https://github.com/ba912/on-my-desk/releases/latest) and open it to unzip.
 2. Drag `On My Desk.app` into your Applications folder and double-click it.
