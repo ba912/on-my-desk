@@ -9,7 +9,6 @@ final class DeskView: NSView {
     /// Scales everything.
     var overallScale: Double = 1 { didSet { needsDisplay = true } }
     var onClick: ((NSEvent) -> Void)?
-    var onMoved: (() -> Void)?
 
     private static let baseWidth = 640.0
     // ponytail: fixed headroom above the desk (~80 sheets on one spot); taller piles are clipped.
@@ -28,10 +27,13 @@ final class DeskView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
-        let before = window.frame.origin
-        window.performDrag(with: event)   // returns when the mouse is released
-        let after = window.frame.origin
-        if hypot(after.x - before.x, after.y - before.y) < 3 { onClick?(event) } else { onMoved?() }
+        // Released without moving = click (menu). Moved 3pt or more = drag the desk.
+        while let next = window.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+            if next.type == .leftMouseUp { onClick?(event); return }
+            let moved = hypot(next.locationInWindow.x - event.locationInWindow.x,
+                              next.locationInWindow.y - event.locationInWindow.y)
+            if moved >= 3 { window.performDrag(with: event); return }
+        }
     }
 
     override func rightMouseDown(with event: NSEvent) { onClick?(event) }

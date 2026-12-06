@@ -51,7 +51,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         installMainMenu()
         menu.delegate = self
         deskView.onClick = { [unowned self] event in NSMenu.popUpContextMenu(menu, with: event, for: deskView) }
-        deskView.onMoved = { [unowned self] in settings.deskOrigin = window.frame.origin }
 
         window = makeDeskWindow(size: DeskView.size(deskWidthScale: 1, overallScale: 1))
         window.contentView = deskView
@@ -64,12 +63,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyAppearance()
         placeWindow()
         window.orderFrontRegardless()
+        // Remember where the desk is dragged to; bring it back if its display goes away.
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: .main) {
+            [unowned self] _ in settings.deskOrigin = window.frame.origin
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [unowned self] _ in placeWindow() }
 
         // Sliders and toggles apply at once; `objectWillChange` fires before the value is stored.
-        settings.objectWillChange.receive(on: RunLoop.main)
+        // DispatchQueue.main (not RunLoop.main) so it also runs while a slider is being dragged.
+        settings.objectWillChange.receive(on: DispatchQueue.main)
             .sink { [unowned self] in applyAppearance() }.store(in: &subscriptions)
         // Typing in a query should not fire a request per keystroke.
-        settings.$filters.dropFirst().removeDuplicates().debounce(for: .seconds(1), scheduler: RunLoop.main)
+        settings.$filters.dropFirst().removeDuplicates().debounce(for: .seconds(1), scheduler: DispatchQueue.main)
             .sink { [unowned self] _ in refresh() }.store(in: &subscriptions)
 
         if let demoCount {
@@ -101,16 +107,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let policy: NSApplication.ActivationPolicy = settings.showDockIcon ? .regular : .accessory
         if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
         updateCounts()
+        // growing the desk from its corner can push it off the screen
+        if !deskIsReachable(window.frame, on: NSScreen.screens.map(\.visibleFrame)) { placeWindow() }
     }
 
     func placeWindow() {
         let size = window.frame.size
-        if let origin = settings.deskOrigin,
-           NSScreen.screens.contains(where: { $0.visibleFrame.intersects(NSRect(origin: origin, size: size)) }) {
+        let screens = NSScreen.screens.map(\.visibleFrame)
+        if let origin = settings.deskOrigin, deskIsReachable(NSRect(origin: origin, size: size), on: screens) {
             window.setFrameOrigin(origin)
-        } else if let screen = NSScreen.main {
-            // first run, or the saved spot was on a display that is gone
-            settings.deskOrigin = nil
+        } else if let screen = NSScreen.main ?? NSScreen.screens.first {
+            // first run, or the saved spot is no longer on any display
             window.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - size.width / 2, y: screen.visibleFrame.minY + 20))
         }
     }
@@ -127,7 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard demoCount == nil else { return }
         refreshGeneration += 1
         let generation = refreshGeneration
-        let filters = settings.filters.filter { !$0.query.trimmingCharacters(in: .whitespaces).isEmpty }
+        let filters = settings.filters.filter(\.isRunnable)
         let token = token
         Task { @MainActor in
             var results: [(filter: Filter, prs: [PullRequest])] = []

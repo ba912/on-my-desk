@@ -136,8 +136,9 @@ private struct GeneralTab: View {
     @ObservedObject var settings: Settings
     var tokenChanged: () -> Void
     @State private var token = ""
-    @State private var tokenStatus = Keychain.token() == nil ? "No token saved. Public repositories still work." : "A token is saved in your Keychain."
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    // Filled in onAppear: reading the Keychain in an initializer would run on every re-render.
+    @State private var tokenStatus = ""
+    @State private var launchAtLogin = false
 
     var body: some View {
         Form {
@@ -145,9 +146,11 @@ private struct GeneralTab: View {
                 HStack {
                     SecureField("Personal access token", text: $token)
                     Button("Save") {
-                        let saved = Keychain.setToken(token)
+                        // a token pasted with a stray space or newline would look "invalid or expired"
+                        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let saved = Keychain.setToken(trimmed)
                         tokenStatus = !saved ? "Could not save the token to your Keychain."
-                            : token.isEmpty ? "Token removed." : "Token saved in your Keychain."
+                            : trimmed.isEmpty ? "Token removed." : "Token saved in your Keychain."
                         token = ""
                         tokenChanged()
                     }
@@ -173,5 +176,10 @@ private struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            tokenStatus = Keychain.token() == nil ? "No token saved. Public repositories still work."
+                : "A token is saved in your Keychain."
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
     }
 }

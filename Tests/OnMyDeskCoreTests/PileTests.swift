@@ -59,3 +59,19 @@ private func sheets(_ ids: [Int]) -> [Sheet] {
     #expect(Set(placements.map(\.lane)).count == 4)
     #expect(placements.contains { $0.x < 0.3 } && placements.contains { $0.x > 0.7 })
 }
+
+@Test func deskIsReachableOnlyWhenItsCenterIsOnAScreen() {
+    let screen = CGRect(x: 0, y: 0, width: 1600, height: 1000)
+    #expect(deskIsReachable(CGRect(x: 400, y: 100, width: 640, height: 430), on: [screen]))
+    // only a transparent corner overlaps: the desk would be invisible and unclickable
+    #expect(!deskIsReachable(CGRect(x: 1590, y: 990, width: 640, height: 430), on: [screen]))
+    #expect(!deskIsReachable(CGRect(x: 3000, y: 100, width: 640, height: 430), on: [screen]))
+    #expect(deskIsReachable(CGRect(x: 3000, y: 100, width: 640, height: 430),
+                            on: [screen, CGRect(x: 2560, y: 0, width: 1600, height: 1000)]))
+}
+
+@Test func placeholderAndEmptyQueriesAreNotRun() {
+    #expect(!Filter(name: "r", query: Filter.repoPreset("OWNER/REPO"), colorHex: "#000000").isRunnable)
+    #expect(!Filter(name: "e", query: "   ", colorHex: "#000000").isRunnable)
+    #expect(Filter(name: "ok", query: Filter.repoPreset("rust-lang/rust"), colorHex: "#000000").isRunnable)
+}
