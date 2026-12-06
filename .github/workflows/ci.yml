@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Unit tests
+        run: swift test
+      - name: Build the app bundle
+        run: scripts/bundle.sh
+      - name: The built app can draw a desk
+        run: |
+          "build/On My Desk.app/Contents/MacOS/OnMyDesk" --demo 45 --snapshot desk.png --bg "#3a5a80"
+          test -s desk.png
