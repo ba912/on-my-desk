@@ -66,6 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: .main) {
             [unowned self] _ in settings.deskOrigin = window.frame.origin
         }
+        // after sleep the last result (or "Can't reach GitHub") is stale
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil,
+                                                          queue: .main) { [unowned self] _ in refresh() }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [unowned self] _ in placeWindow() }
 
@@ -179,7 +182,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         if settings.filters.isEmpty { menu.addItem(disabled("No filters yet")) }
-        if let error = status.error { menu.addItem(disabled(error)) }
+        if let error = status.error {
+            // GitHub's reasons can run past 100 characters and would stretch the menu
+            let item = disabled(error.count > 80 ? error.prefix(79) + "…" : error)
+            item.toolTip = error
+            menu.addItem(item)
+        }
         menu.addItem(.separator())
         for (title, action, key) in [("Refresh", #selector(refreshNow), "r"), ("Settings…", #selector(openSettings), ","),
                                      ("Quit On My Desk", #selector(quit), "q")] {

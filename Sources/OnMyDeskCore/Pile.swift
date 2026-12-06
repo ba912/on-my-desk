@@ -31,9 +31,9 @@ public enum PileMetrics {
     public static let laneCount = 4
     public static let sheetWidth = 60.0
     public static let sheetDepth = 82.0
-    public static let sheetThickness = 3.5
+    public static let sheetThickness = 5.0
     static let heapCenters = [0.18, 0.41, 0.62, 0.84]
-    static let heapSpread = 0.16
+    static let heapSpread = 0.12
     static let maxTurn = 45.0
 }
 
@@ -55,7 +55,8 @@ public func mergeSheets(_ results: [(filter: Filter, prs: [PullRequest])]) -> [S
 public func layout(_ sheets: [Sheet], deskWidth: Double) -> [Placement] {
     let half = Int(PileMetrics.sheetWidth / 2)
     let inner = Int(PileMetrics.sheetWidth * 0.3)   // the middle 60% decides what the sheet rests on
-    let columns = max(1, Int(deskWidth)) + 2 * half + 1
+    let deskWidth = max(0, deskWidth)
+    let columns = Int(deskWidth) + 2 * half + 1
     var heights = [[Double]](repeating: [Double](repeating: 0, count: columns), count: PileMetrics.laneCount)
 
     return sheets.map { sheet in

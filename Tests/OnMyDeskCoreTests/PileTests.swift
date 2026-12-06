@@ -75,3 +75,8 @@ private func sheets(_ ids: [Int]) -> [Sheet] {
     #expect(!Filter(name: "e", query: "   ", colorHex: "#000000").isRunnable)
     #expect(Filter(name: "ok", query: Filter.repoPreset("rust-lang/rust"), colorHex: "#000000").isRunnable)
 }
+
+@Test func layoutSurvivesADeskTooNarrowForSheets() {
+    #expect(layout(sheets(Array(1...5)), deskWidth: -50).count == 5)
+    #expect(layout(sheets(Array(1...5)), deskWidth: 0).count == 5)
+}

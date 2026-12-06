@@ -14,7 +14,7 @@ final class DeskView: NSView {
     // ponytail: fixed headroom above the desk (~80 sheets on one spot); taller piles are clipped.
     // Grow the canvas with the pile if that ever shows up.
     private static let baseHeight = 430.0
-    private static let lanes: [(y: Double, scale: Double)] = [(312, 0.86), (326, 0.9), (341, 0.95), (357, 1)]
+    private static let lanes: [(y: Double, scale: Double)] = [(318, 0.86), (331, 0.9), (344, 0.95), (357, 1)]
     private static let tilt = 0.36
     private static let lineWidth = 1.5
 
@@ -42,13 +42,22 @@ final class DeskView: NSView {
 
         drawDesk(context, width: width)
 
-        let usable = width - 200   // sheet centers stay 100pt inside each end of the canvas
-        let placements = OnMyDeskCore.layout(sheets, deskWidth: usable)
+        // Heights are worked out on the widest (front) row; each row then maps x onto its own span.
+        let placements = OnMyDeskCore.layout(sheets, deskWidth: width - 2 * Self.inset(lane: Self.lanes.count - 1))
         for lane in 0..<Self.lanes.count {
+            let inset = Self.inset(lane: lane)
             for (sheet, place) in zip(sheets, placements) where place.lane == lane {
-                drawSheet(context, sheet: sheet, place: place, x: 100 + place.x * usable)
+                drawSheet(context, sheet: sheet, place: place, x: inset + place.x * (width - 2 * inset))
             }
         }
+    }
+
+    /// How far in from the canvas edge a sheet's center must stay on this row so the sheet lies on the
+    /// desk top: the top is a trapezoid, narrower at the back.
+    private static func inset(lane: Int) -> Double {
+        let (y, scale) = lanes[lane]
+        let deskEdge = 30 + 44 * (372 - y) / 76   // left edge runs from (74, 296) down to (30, 372)
+        return deskEdge + PileMetrics.sheetWidth / 2 * scale + 12
     }
 
     private func drawDesk(_ context: CGContext, width w: Double) {

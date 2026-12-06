@@ -16,7 +16,7 @@ There is no download yet, so you build it yourself. It takes about a minute and 
 1. Install Apple's command line tools if you don't have them: `xcode-select --install`
 2. Get the source and build the app:
    ```sh
-   git clone <this repository>
+   git clone https://github.com/ba912/on-my-desk.git
    cd on-my-desk
    scripts/bundle.sh
    ```

@@ -40,7 +40,9 @@ public enum GitHub {
 
     public static func parse(_ data: Data) throws -> SearchResult {
         struct Response: Decodable {
-            struct Item: Decodable { let id: Int; let created_at: Date }
+            struct Marker: Decodable {}
+            // `pull_request` is present only on pull requests; plain issues do not have it
+            struct Item: Decodable { let id: Int; let created_at: Date; let pull_request: Marker? }
             let total_count: Int
             let items: [Item]
         }
@@ -48,7 +50,8 @@ public enum GitHub {
         decoder.dateDecodingStrategy = .iso8601
         let response = try decoder.decode(Response.self, from: data)
         return SearchResult(total: response.total_count,
-                            prs: response.items.map { PullRequest(id: $0.id, createdAt: $0.created_at) })
+                            prs: response.items.filter { $0.pull_request != nil }
+                                .map { PullRequest(id: $0.id, createdAt: $0.created_at) })
     }
 
     public static func failure(status: Int, body: Data) -> Failure {
@@ -88,12 +91,18 @@ public enum GitHub {
         try parseLogin(await get(URL(string: "https://api.github.com/user")!, token: token, session: session))
     }
 
-    private static func get(_ url: URL, token: String?, session: URLSession) async throws -> Data {
-        var request = URLRequest(url: url)
+    static func request(_ url: URL, token: String?) -> URLRequest {
+        // GitHub allows caching for a minute; a manual Refresh should show what is true now
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         if let token, !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        return request
+    }
+
+    private static func get(_ url: URL, token: String?, session: URLSession) async throws -> Data {
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch is URLError { throw Failure.offline }
+        do { (data, response) = try await session.data(for: request(url, token: token)) }
+        catch is URLError { throw Failure.offline }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw failure(status: status, body: data) }
         return data

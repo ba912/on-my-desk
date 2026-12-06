@@ -16,7 +16,7 @@ On My Desk는 Mac 바탕화면에 책상을 하나 놓고, 내가 챙겨야 할 
 1. Apple 명령줄 도구가 없다면 설치합니다: `xcode-select --install`
 2. 소스를 받아 앱을 만듭니다:
    ```sh
-   git clone <이 저장소>
+   git clone https://github.com/ba912/on-my-desk.git
    cd on-my-desk
    scripts/bundle.sh
    ```

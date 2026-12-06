@@ -78,10 +78,16 @@ enum Keychain {
     /// Pass nil or an empty string to remove the token. Returns false if the Keychain refused.
     @discardableResult
     static func setToken(_ token: String?) -> Bool {
-        SecItemDelete(base as CFDictionary)
-        guard let token, !token.isEmpty else { return true }
+        guard let token, !token.isEmpty else {
+            SecItemDelete(base as CFDictionary)
+            return true
+        }
+        let data = Data(token.utf8)
+        // Update in place first, so a failed save does not throw away the token that was there.
+        if SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecSuccess { return true }
+        SecItemDelete(base as CFDictionary)   // missing, or owned by an older build of the app
         var item = base
-        item[kSecValueData as String] = Data(token.utf8)
+        item[kSecValueData as String] = data
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
 }
@@ -183,6 +189,7 @@ private struct GeneralTab: View {
     // Filled in onAppear: reading the Keychain in an initializer would run on every re-render.
     @State private var tokenState = TokenState.none
     @State private var launchAtLogin = false
+    @State private var launchAtLoginError: String?
 
     private enum TokenState: Equatable {
         case none, checking, connected(String), failed(String)
@@ -251,9 +258,17 @@ private struct GeneralTab: View {
                 Toggle("Show menu bar icon", isOn: $settings.showMenuBarIcon)
                 Toggle("Show Dock icon", isOn: $settings.showDockIcon)
                 Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: { on in
-                    try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+                    do {
+                        try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+                        launchAtLoginError = nil
+                    } catch {
+                        launchAtLoginError = "Could not change this: \(error.localizedDescription) Move the app to Applications and try again."
+                    }
                     launchAtLogin = SMAppService.mainApp.status == .enabled
                 }))
+                if let launchAtLoginError {
+                    Text(launchAtLoginError).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                }
                 Text("If both icons are hidden, open On My Desk again from Applications to get back here.")
                     .font(.callout).foregroundStyle(.secondary)
             }

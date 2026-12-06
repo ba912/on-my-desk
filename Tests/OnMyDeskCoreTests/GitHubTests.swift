@@ -29,8 +29,8 @@ private func queryValue(_ url: URL, _ name: String) -> String? {
 @Test func parseReadsTotalAndItems() throws {
     let json = """
     {"total_count": 250, "incomplete_results": false, "items": [
-      {"id": 11, "created_at": "2026-01-02T03:04:05Z", "title": "x"},
-      {"id": 12, "created_at": "2026-02-03T04:05:06Z", "title": "y"}]}
+      {"id": 11, "created_at": "2026-01-02T03:04:05Z", "title": "x", "pull_request": {"url": "u"}},
+      {"id": 12, "created_at": "2026-02-03T04:05:06Z", "title": "y", "pull_request": {"url": "u"}}]}
     """
     let result = try GitHub.parse(Data(json.utf8))
     #expect(result.total == 250)
@@ -51,7 +51,7 @@ private func queryValue(_ url: URL, _ name: String) -> String? {
 }
 
 @Test func failureMessagesAreReadableAndTokenFree() {
-    let all: [GitHub.Failure] = [.badToken, .badQuery("bad"), .rateLimited, .offline, .server(500)]
+    let all: [GitHub.Failure] = [.badToken, .badQuery("bad"), .forbidden("no"), .rateLimited, .offline, .server(500)]
     for failure in all {
         let text = failure.errorDescription ?? ""
         #expect(!text.isEmpty)
@@ -78,4 +78,21 @@ private func queryValue(_ url: URL, _ name: String) -> String? {
 @Test func parseLoginReadsTheAccountName() throws {
     #expect(try GitHub.parseLogin(Data(#"{"login":"octocat","id":1}"#.utf8)) == "octocat")
     #expect(throws: (any Error).self) { try GitHub.parseLogin(Data("{}".utf8)) }
+}
+
+@Test func plainIssuesAreNotSheets() throws {
+    // a query without "is:pr" also returns issues; only pull requests belong on the desk
+    let json = """
+    {"total_count": 2, "items": [
+      {"id": 1, "created_at": "2026-01-02T03:04:05Z"},
+      {"id": 2, "created_at": "2026-01-02T03:04:05Z", "pull_request": {"url": "u"}}]}
+    """
+    #expect(try GitHub.parse(Data(json.utf8)).prs.map(\.id) == [2])
+}
+
+@Test func searchRequestsSkipTheCache() {
+    // otherwise a manual Refresh can show a result up to a minute old
+    #expect(GitHub.request(GitHub.apiURL(query: "is:pr"), token: "t").cachePolicy == .reloadIgnoringLocalCacheData)
+    #expect(GitHub.request(GitHub.apiURL(query: "is:pr"), token: "t").value(forHTTPHeaderField: "Authorization") == "Bearer t")
+    #expect(GitHub.request(GitHub.apiURL(query: "is:pr"), token: nil).value(forHTTPHeaderField: "Authorization") == nil)
 }
